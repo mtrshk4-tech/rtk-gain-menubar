@@ -23,11 +23,16 @@ func render(_ px: Int) -> Data {
 
     // Running figure.
     if let sym = NSImage(systemSymbolName: "figure.run", accessibilityDescription: nil)?
-        .withSymbolConfiguration(.init(pointSize: s * 0.5, weight: .semibold).applying(.init(paletteColors: [.white]))) {
+        .withSymbolConfiguration(.init(pointSize: s * 0.4, weight: .semibold).applying(.init(paletteColors: [.white]))) {
         let w = sym.size.width, h = sym.size.height
-        let r = NSRect(x: (s - w) / 2, y: (s - h) / 2 + s * 0.03, width: w, height: h)
+        let r = NSRect(x: (s - w) / 2, y: (s - h) / 2 + s * 0.11, width: w, height: h)
         sym.draw(in: r)
     }
+    let font = NSFont.systemFont(ofSize: s * 0.17, weight: .heavy)
+    let rounded = NSFont(descriptor: font.fontDescriptor.withDesign(.rounded) ?? font.fontDescriptor, size: s * 0.17) ?? font
+    let text = NSAttributedString(string: "rtk", attributes: [.font: rounded, .foregroundColor: NSColor.white, .kern: s * 0.008])
+    let ts = text.size()
+    text.draw(at: NSPoint(x: (s - ts.width) / 2, y: s * 0.215))
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
 }
@@ -41,3 +46,4 @@ for (name, px) in [("16x16", 16), ("16x16@2x", 32), ("32x32", 32), ("32x32@2x", 
 }
 let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
 p.arguments = ["-c", "icns", dir, "-o", "assets/AppIcon.icns"]; try! p.run(); p.waitUntilExit()
+try? Data(contentsOf: URL(fileURLWithPath: "\(dir)/icon_512x512@2x.png")).write(to: URL(fileURLWithPath: "build/AppIcon-preview.png"))
