@@ -121,7 +121,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420, height: 460)
+        .frame(width: 420)
+        .fixedSize(horizontal: false, vertical: true)
         .onAppear { m.refreshLoginStatus() }
     }
 }

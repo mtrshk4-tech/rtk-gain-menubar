@@ -56,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.scheduleAnimation()
         }
         scheduleAnimation()
+        if CommandLine.arguments.contains("--open-settings") { openSettings() }
 
         // First launch without rtk: take the user straight to Settings.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
