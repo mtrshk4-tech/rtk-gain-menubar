@@ -74,56 +74,69 @@ struct SettingsView: View {
     @ObservedObject var u: Updater
 
     var body: some View {
+        TabView {
+            general.tabItem { Label("General", systemImage: "gearshape") }
+            rtkTab.tabItem { Label("rtk", systemImage: "terminal") }
+            about.tabItem { Label("About", systemImage: "info.circle") }
+        }
+        .frame(width: 440, height: 300)
+        .onAppear { m.refreshLoginStatus() }
+    }
+
+    var general: some View {
         Form {
-            Section("General") {
-                Toggle("Start at login", isOn: Binding(get: { m.startsAtLogin }, set: { m.setStartAtLogin($0) }))
-                if m.loginStatus == .requiresApproval {
-                    HStack {
-                        Text("Needs approval in System Settings.").font(.caption).foregroundStyle(.orange)
-                        Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
-                    }
-                }
-                if let e = m.loginError { Text(e).font(.caption).foregroundStyle(.red) }
-                Picker("Refresh every", selection: $m.interval) {
-                    Text("1 second").tag(1.0); Text("5 seconds").tag(5.0)
-                    Text("30 seconds").tag(30.0); Text("1 minute").tag(60.0)
+            Toggle("Start at login", isOn: Binding(get: { m.startsAtLogin }, set: { m.setStartAtLogin($0) }))
+            if m.loginStatus == .requiresApproval {
+                HStack {
+                    Text("Needs approval in System Settings.").font(.caption).foregroundStyle(.orange)
+                    Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
                 }
             }
-            Section("rtk") {
-                switch m.status {
-                case .checking: HStack { ProgressView().controlSize(.small); Text("Checking…") }
-                case .installed(let path, let version):
-                    Label(version, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    Text(path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                case .missing:
-                    Label("rtk is not installed", systemImage: "xmark.circle.fill").foregroundStyle(.red)
-                    Text("Looked in Homebrew, ~/.cargo/bin, ~/.local/bin and your shell PATH.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Button("Re-check") { m.recheck() }
+            if let e = m.loginError { Text(e).font(.caption).foregroundStyle(.red) }
+            Picker("Refresh every", selection: $m.interval) {
+                Text("1 second").tag(1.0); Text("5 seconds").tag(5.0)
+                Text("30 seconds").tag(30.0); Text("1 minute").tag(60.0)
             }
-            Section("About") {
-                LabeledContent("Version", value: appVersion)
-                switch u.state {
-                case .available(let v, let url):
-                    HStack {
-                        Label("Version \(v) is available", systemImage: "arrow.down.circle.fill").foregroundStyle(.green)
-                        Spacer()
-                        Button("Download") { NSWorkspace.shared.open(url) }
-                    }
-                case .upToDate: Label("You're up to date", systemImage: "checkmark.circle").foregroundStyle(.secondary)
-                case .checking: HStack { ProgressView().controlSize(.small); Text("Checking…") }
-                case .failed: Label("Couldn't check for updates", systemImage: "wifi.exclamationmark").foregroundStyle(.orange)
-                case .idle: EmptyView()
-                }
-                Toggle("Check for updates automatically", isOn: $u.autoCheck)
-                Button("Check for Updates") { u.check() }.disabled(u.state == .checking)
-            }
+            Toggle("Check for updates automatically", isOn: $u.autoCheck)
         }
         .formStyle(.grouped)
-        .frame(width: 420)
-        .fixedSize(horizontal: false, vertical: true)
-        .onAppear { m.refreshLoginStatus() }
+    }
+
+    var rtkTab: some View {
+        Form {
+            switch m.status {
+            case .checking: HStack { ProgressView().controlSize(.small); Text("Checking…") }
+            case .installed(let path, let version):
+                Label(version, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                LabeledContent("Path") { Text(path).foregroundStyle(.secondary).textSelection(.enabled) }
+            case .missing:
+                Label("rtk is not installed", systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                Text("Looked in Homebrew, ~/.cargo/bin, ~/.local/bin and your shell PATH.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Button("Re-check") { m.recheck() }
+        }
+        .formStyle(.grouped)
+    }
+
+    var about: some View {
+        Form {
+            LabeledContent("Version", value: appVersion)
+            switch u.state {
+            case .available(let v, let url):
+                HStack {
+                    Label("Version \(v) is available", systemImage: "arrow.down.circle.fill").foregroundStyle(.green)
+                    Spacer()
+                    Button("Download") { NSWorkspace.shared.open(url) }
+                }
+            case .upToDate: Label("You're up to date", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+            case .checking: HStack { ProgressView().controlSize(.small); Text("Checking…") }
+            case .failed: Label("Couldn't check for updates", systemImage: "wifi.exclamationmark").foregroundStyle(.orange)
+            case .idle: EmptyView()
+            }
+            Button("Check for Updates") { u.check() }.disabled(u.state == .checking)
+        }
+        .formStyle(.grouped)
     }
 }
 
