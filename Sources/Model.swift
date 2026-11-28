@@ -1,6 +1,17 @@
 import SwiftUI
 import ServiceManagement
 
+enum DisplayMode: String, CaseIterable {
+    case iconOnly, iconAndNumber, numberOnly
+    var label: String {
+        switch self {
+        case .iconOnly: return "Icon only (compact)"
+        case .iconAndNumber: return "Icon and number"
+        case .numberOnly: return "Number only"
+        }
+    }
+}
+
 final class Model: ObservableObject {
     @Published var gain = Gain()
     @Published var status: RTKStatus = .checking
@@ -13,6 +24,9 @@ final class Model: ObservableObject {
     @Published var loginStatus: SMAppService.Status = SMAppService.mainApp.status
     @Published var loginError: String?
     @Published var pinned = false
+    @Published var displayMode: DisplayMode = DisplayMode(rawValue: UserDefaults.standard.string(forKey: "displayMode") ?? "") ?? .iconAndNumber {
+        didSet { UserDefaults.standard.set(displayMode.rawValue, forKey: "displayMode") }
+    }
 
     var onUpdate: ((Gain) -> Void)?
     private var timer: Timer?
@@ -74,4 +88,19 @@ func fmt(_ n: Int) -> String {
     if d >= 1e6 { return String(format: "%.2fM", d / 1e6) }
     if d >= 1e4 { return String(format: "%.1fK", d / 1e3) }
     return NumberFormatter.localizedString(from: NSNumber(value: n), number: .decimal)
+}
+
+/// Short form for the menu bar: 482, 4.1K, 41K, 412K, 1.2M, 3.4B.
+func fmtCompact(_ n: Int) -> String {
+    func trim(_ v: Double, _ suffix: String) -> String {
+        let s = v < 100 ? String(format: "%.1f", v) : String(format: "%.0f", v)
+        return (s.hasSuffix(".0") ? String(s.dropLast(2)) : s) + suffix
+    }
+    let d = Double(n)
+    switch abs(d) {
+    case ..<1_000: return String(n)
+    case ..<999_950: return trim(d / 1_000, "K")
+    case ..<999_950_000: return trim(d / 1_000_000, "M")
+    default: return trim(d / 1_000_000_000, "B")
+    }
 }

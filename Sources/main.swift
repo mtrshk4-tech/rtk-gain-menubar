@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var delta = 0
     var pinSub: AnyCancellable?
     var problemSub: AnyCancellable?
+    var modeSub: AnyCancellable?
+    var statusSub: AnyCancellable?
     var errorFrame: NSImage?
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -34,7 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         errorFrame = Self.makeErrorFrame(canvas: canvas)
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = frames.first
+        item.autosaveName = "RTKGainMenubar"   // macOS remembers where the user cmd-dragged it
+        render()
         item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         item.button?.imagePosition = .imageLeft
         item.button?.target = self
@@ -51,24 +54,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentViewController = host
         popover.contentSize = NSSize(width: 200, height: 190)
 
-        // Running man + "!" while rtk's output is unsupported or unreadable; animation stops.
-        problemSub = model.$problem.sink { [weak self] p in
-            guard let self else { return }
-            if p != nil {
-                self.animTimer?.invalidate()
-                self.item.button?.image = self.errorFrame
-                self.item.button?.title = " !"
-            } else if self.lastSaved >= 0 {
-                self.item.button?.title = " " + fmt(self.model.gain.saved)
-                self.scheduleAnimation()
-            }
+        // Re-render the status item whenever any input changes. @Published fires before the value is
+        // stored, so hop to the next runloop turn first.
+        let rerender: (Any) -> Void = { [weak self] _ in DispatchQueue.main.async { self?.render() } }
+        modeSub = model.$displayMode.sink(receiveValue: rerender)
+        problemSub = model.$problem.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.render(); self?.scheduleAnimation() }
         }
+        statusSub = model.$status.sink(receiveValue: rerender)
 
         model.onUpdate = { [weak self] g in
             guard let self else { return }
             if self.lastSaved >= 0 { self.delta = max(0, g.saved - self.lastSaved) }
             self.lastSaved = g.saved
-            self.item.button?.title = " " + fmt(g.saved)
+            self.render()
             self.scheduleAnimation()
         }
         scheduleAnimation()
@@ -76,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // First launch without rtk: take the user straight to Settings.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            if self?.model.status == .missing { self?.item.button?.title = " !"; self?.openSettings() }
+            if self?.model.status == .missing { self?.openSettings() }
         }
     }
 
@@ -100,8 +99,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         animTimer = Timer.scheduledTimer(withTimeInterval: period, repeats: true) { [weak self] _ in
             guard let self, !self.frames.isEmpty else { return }
             self.frame = (self.frame + 1) % self.frames.count
-            self.item.button?.image = self.frames[self.frame]
+            self.render()
         }
+    }
+
+    /// Draws the status item for the current display mode. Problems show a running man with "!".
+    func render() {
+        guard let button = item?.button else { return }
+        let mode = model.displayMode
+        let failing = model.problem != nil || model.status == .missing
+        var image: NSImage?
+        var title = ""
+        if failing {
+            if mode == .numberOnly { title = "!" } else { image = errorFrame }
+        } else {
+            if mode != .numberOnly, !frames.isEmpty { image = frames[frame % frames.count] }
+            if mode != .iconOnly, lastSaved >= 0 {
+                title = (image == nil ? "" : " ") + fmtCompact(model.gain.saved)
+            }
+        }
+        button.image = image
+        button.title = title
+        button.imagePosition = image == nil ? .noImage : .imageLeft
     }
 
     @objc func clicked() {

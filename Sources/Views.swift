@@ -116,6 +116,9 @@ struct SettingsView: View {
                 }
             }
             if let e = m.loginError { Text(e).font(.caption).foregroundStyle(.red) }
+            Picker("Menu bar shows", selection: $m.displayMode) {
+                ForEach(DisplayMode.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
             Picker("Refresh every", selection: $m.interval) {
                 Text("1 second").tag(1.0); Text("5 seconds").tag(5.0)
                 Text("30 seconds").tag(30.0); Text("1 minute").tag(60.0)
