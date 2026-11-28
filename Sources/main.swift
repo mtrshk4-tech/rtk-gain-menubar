@@ -68,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let menu = NSMenu()
             menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
             menu.addItem(.separator())
-            menu.addItem(NSMenuItem(title: "Quit RTK Gain", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+            menu.addItem(NSMenuItem(title: "Quit RTK Gain Menubar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
             item.menu = menu; button.performClick(nil); item.menu = nil
         } else if popover.isShown {
             popover.performClose(nil)
@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.performClose(nil)
         if settingsWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: model)))
-            w.title = "RTK Gain Settings"
+            w.title = "RTK Gain Menubar Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()
