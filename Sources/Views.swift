@@ -45,6 +45,16 @@ struct PopoverView: View {
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             case .checking:
                 ProgressView().controlSize(.small)
+            case .installed where m.problem == .unsupported:
+                Label("rtk version not supported", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange).font(.system(size: 12, weight: .semibold))
+                Text("This rtk doesn't provide `rtk gain -f json` in the format this app expects. Please update rtk and RTK Gain Menubar.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            case .installed where m.problem == .failed:
+                Label("Can't read rtk stats", systemImage: "exclamationmark.circle.fill")
+                    .foregroundStyle(.red).font(.system(size: 12, weight: .semibold))
+                Text("`rtk gain` failed. It will retry automatically.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
             case .installed:
                 Text(fmt(m.gain.saved)).font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
                 Text("tokens saved · \(String(format: "%.1f", m.gain.pct))%")
@@ -62,7 +72,7 @@ struct PopoverView: View {
 
     var dot: Color {
         switch m.status {
-        case .installed: return m.failing ? .red : .green
+        case .installed: return m.problem == nil ? .green : (m.problem == .unsupported ? .orange : .red)
         case .missing: return .orange
         case .checking: return .gray
         }
@@ -120,7 +130,13 @@ struct SettingsView: View {
             switch m.status {
             case .checking: HStack { ProgressView().controlSize(.small); Text("Checking…") }
             case .installed(let path, let version):
-                Label(version, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                if m.problem == .unsupported {
+                    Label("\(version) is not supported", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Text("This rtk doesn't support `rtk gain -f json` in the expected format. Update rtk and RTK Gain Menubar (About tab).")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Label(version, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                }
                 LabeledContent("Path") { Text(path).foregroundStyle(.secondary).textSelection(.enabled) }
             case .missing:
                 Label("rtk is not installed", systemImage: "xmark.circle.fill").foregroundStyle(.red)

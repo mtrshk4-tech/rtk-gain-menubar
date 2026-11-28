@@ -4,7 +4,8 @@ import ServiceManagement
 final class Model: ObservableObject {
     @Published var gain = Gain()
     @Published var status: RTKStatus = .checking
-    @Published var failing = false
+    enum Problem { case unsupported, failed }
+    @Published var problem: Problem?
     @Published var history: [Int] = []
     @Published var interval: Double = UserDefaults.standard.object(forKey: "interval") as? Double ?? 5 {
         didSet { UserDefaults.standard.set(interval, forKey: "interval"); restart() }
@@ -40,10 +41,15 @@ final class Model: ObservableObject {
     func refresh() {
         guard let path = rtkPath else { return }
         DispatchQueue.global(qos: .utility).async {
-            let g = RTK.gain(path: path)
+            let result = RTK.gain(path: path)
             DispatchQueue.main.async {
-                guard let g else { self.failing = true; return }
-                self.failing = false; self.gain = g
+                let g: Gain
+                switch result {
+                case .unsupported: self.problem = .unsupported; return
+                case .failed: self.problem = .failed; return
+                case .ok(let v): g = v
+                }
+                self.problem = nil; self.gain = g
                 self.history.append(g.saved); if self.history.count > 40 { self.history.removeFirst() }
                 self.onUpdate?(g)
             }

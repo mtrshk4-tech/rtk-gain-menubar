@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var lastSaved = -1
     var delta = 0
     var pinSub: AnyCancellable?
+    var problemSub: AnyCancellable?
+    var errorFrame: NSImage?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -30,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             img.isTemplate = true; return img
         }
+        errorFrame = Self.makeErrorFrame(canvas: canvas)
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = frames.first
         item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
@@ -48,6 +51,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentViewController = host
         popover.contentSize = NSSize(width: 200, height: 190)
 
+        // Running man + "!" while rtk's output is unsupported or unreadable; animation stops.
+        problemSub = model.$problem.sink { [weak self] p in
+            guard let self else { return }
+            if p != nil {
+                self.animTimer?.invalidate()
+                self.item.button?.image = self.errorFrame
+                self.item.button?.title = " !"
+            } else if self.lastSaved >= 0 {
+                self.item.button?.title = " " + fmt(self.model.gain.saved)
+                self.scheduleAnimation()
+            }
+        }
+
         model.onUpdate = { [weak self] g in
             guard let self else { return }
             if self.lastSaved >= 0 { self.delta = max(0, g.saved - self.lastSaved) }
@@ -64,7 +80,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    static func makeErrorFrame(canvas: NSSize) -> NSImage? {
+        guard let man = NSImage(systemSymbolName: "figure.run", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 12, weight: .regular)) else { return nil }
+        let bang = NSAttributedString(string: "!", attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .heavy)])
+        let img = NSImage(size: canvas, flipped: false) { rect in
+            man.draw(in: NSRect(x: 0, y: (rect.height - man.size.height) / 2, width: man.size.width, height: man.size.height))
+            bang.draw(at: NSPoint(x: rect.width - bang.size().width - 1, y: (rect.height - bang.size().height) / 2))
+            return true
+        }
+        img.isTemplate = true
+        return img
+    }
+
     func scheduleAnimation() {
+        guard model.problem == nil else { return }
         animTimer?.invalidate()
         let period = delta == 0 ? 1.0 : max(0.08, 0.5 / (1 + log2(1 + Double(delta))))
         animTimer = Timer.scheduledTimer(withTimeInterval: period, repeats: true) { [weak self] _ in
