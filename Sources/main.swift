@@ -4,6 +4,7 @@ import Combine
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = Model()
+    let updater = Updater()
     var item: NSStatusItem!
     let popover = NSPopover()
     var settingsWindow: NSWindow?
@@ -42,10 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Pinned = stays open when focus moves elsewhere (screenshot tool, other apps). Click the icon to close.
         pinSub = model.$pinned.sink { [weak self] on in self?.popover.behavior = on ? .applicationDefined : .transient }
         let host = NSHostingController(
-            rootView: PopoverView(m: model, openSettings: { [weak self] in self?.openSettings() }))
+            rootView: PopoverView(m: model, u: updater, openSettings: { [weak self] in self?.openSettings() }))
         host.sizingOptions = []              // don't let SwiftUI resize (and re-anchor) the popover after it's shown
         popover.contentViewController = host
-        popover.contentSize = NSSize(width: 200, height: 170)
+        popover.contentSize = NSSize(width: 200, height: 190)
 
         model.onUpdate = { [weak self] g in
             guard let self else { return }
@@ -91,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func openSettings() {
         popover.performClose(nil)
         if settingsWindow == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: model)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: model, u: updater)))
             w.title = "RTK Gain Menubar Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false

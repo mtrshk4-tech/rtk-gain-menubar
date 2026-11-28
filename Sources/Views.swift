@@ -20,6 +20,7 @@ struct Spark: View {
 
 struct PopoverView: View {
     @ObservedObject var m: Model
+    @ObservedObject var u: Updater
     var openSettings: () -> Void
 
     var body: some View {
@@ -31,6 +32,11 @@ struct PopoverView: View {
                 Button { m.pinned.toggle() } label: { Image(systemName: m.pinned ? "pin.fill" : "pin") }
                     .buttonStyle(.plain).focusable(false).help("Keep open (e.g. for screenshots)")
                 Button(action: openSettings) { Image(systemName: "gearshape") }.buttonStyle(.plain).focusable(false)
+            }
+            if case .available(let v, let url) = u.state {
+                Button { NSWorkspace.shared.open(url) } label: {
+                    Label("Update \(v) available", systemImage: "arrow.down.circle.fill").font(.system(size: 11))
+                }.buttonStyle(.plain).focusable(false).foregroundStyle(.green)
             }
             switch m.status {
             case .missing:
@@ -65,6 +71,7 @@ struct PopoverView: View {
 
 struct SettingsView: View {
     @ObservedObject var m: Model
+    @ObservedObject var u: Updater
 
     var body: some View {
         Form {
@@ -97,10 +104,24 @@ struct SettingsView: View {
             }
             Section("About") {
                 LabeledContent("Version", value: appVersion)
+                switch u.state {
+                case .available(let v, let url):
+                    HStack {
+                        Label("Version \(v) is available", systemImage: "arrow.down.circle.fill").foregroundStyle(.green)
+                        Spacer()
+                        Button("Download") { NSWorkspace.shared.open(url) }
+                    }
+                case .upToDate: Label("You're up to date", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                case .checking: HStack { ProgressView().controlSize(.small); Text("Checking…") }
+                case .failed: Label("Couldn't check for updates", systemImage: "wifi.exclamationmark").foregroundStyle(.orange)
+                case .idle: EmptyView()
+                }
+                Toggle("Check for updates automatically", isOn: $u.autoCheck)
+                Button("Check for Updates") { u.check() }.disabled(u.state == .checking)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420, height: 360)
+        .frame(width: 420, height: 460)
         .onAppear { m.refreshLoginStatus() }
     }
 }

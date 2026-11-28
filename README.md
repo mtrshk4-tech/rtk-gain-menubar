@@ -9,7 +9,8 @@ A small macOS menu bar app that shows your [rtk](https://github.com/rtk-ai/rtk) 
 - Animated menu bar icon with your total tokens saved; it speeds up while rtk is saving tokens.
 - Click the icon for a popover: savings percentage, trend sparkline, command count, input → output tokens.
 - Pin the popover to keep it open (handy for screenshots).
-- Settings window: start at login, refresh interval (1 s – 1 min), and an rtk installation check.
+- Settings window: start at login, refresh interval (1 s – 1 min), an rtk installation check, and update checks.
+- Update notice: checks GitHub Releases once a day (can be turned off) and links to the new download. It never installs anything by itself.
 
 ## Requirements
 
