@@ -16,12 +16,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        frames = ["figure.walk", "figure.run"].compactMap {
-            let img = NSImage(systemSymbolName: $0, accessibilityDescription: nil)
-            img?.isTemplate = true; return img
+        // Draw every frame into the same fixed-size canvas so the status item never changes width
+        // (different symbols have different widths, which made the icon and popover jitter).
+        let canvas = NSSize(width: 20, height: 18)
+        frames = ["figure.walk", "figure.run"].compactMap { name in
+            guard let sym = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 14, weight: .regular)) else { return nil }
+            let img = NSImage(size: canvas, flipped: false) { rect in
+                let r = NSRect(x: (rect.width - sym.size.width) / 2, y: (rect.height - sym.size.height) / 2,
+                               width: sym.size.width, height: sym.size.height)
+                sym.draw(in: r); return true
+            }
+            img.isTemplate = true; return img
         }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = frames.first
+        item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         item.button?.imagePosition = .imageLeft
         item.button?.target = self
         item.button?.action = #selector(clicked)
