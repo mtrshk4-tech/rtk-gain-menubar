@@ -13,18 +13,37 @@ A small macOS menu bar app that shows your [rtk](https://github.com/rtk-ai/rtk) 
 
 ## Requirements
 
-- macOS 13 or later
+- macOS 13 or later (Apple silicon and Intel)
 - [rtk](https://github.com/rtk-ai/rtk) installed (the app tells you if it can't find it)
 
 ## Install
 
-Download the latest `RTKGainMenubar.dmg` from [Releases](../../releases), open it, and drag **RTKGainMenubar.app** to **Applications** (needed for *Start at login* to work reliably). A `.zip` is available too.
+1. Go to the [latest release](../../releases/latest) and download **RTKGainMenubar.dmg** (a `.zip` is also available).
+2. Open the DMG and drag **RTK Gain Menubar** onto **Applications**. Keeping it in `/Applications` is needed for *Start at login* to work reliably.
+3. Open the app from Applications. The first launch is blocked by macOS (see below).
 
-The app is not notarized yet, so macOS will block the first launch. Either right-click the app → **Open**, or run:
+### First launch: "Open Anyway"
+
+The app is not notarized by Apple yet, so macOS Gatekeeper blocks the first launch with a message like *"RTK Gain Menubar" Not Opened*. It's a one-time step:
+
+**macOS 15 Sequoia and later (including Tahoe)**
+
+1. Double-click the app, then click **Done** in the warning dialog (don't move it to the Trash).
+2. Open **System Settings → Privacy & Security**.
+3. Scroll down to the **Security** section. You'll see *"RTK Gain Menubar" was blocked to protect your Mac*. Click **Open Anyway**.
+4. Enter your password or Touch ID, then click **Open** in the confirmation dialog.
+
+**macOS 13 Sonoma and 14**
+
+Right-click (or Control-click) the app in Applications, choose **Open**, then click **Open** in the dialog.
+
+**Terminal alternative**
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/RTKGainMenubar.app
 ```
+
+After this the app opens normally. Look for the walking figure and the token count in your menu bar.
 
 ## Build from source
 
