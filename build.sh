@@ -5,7 +5,8 @@ set -e
 cd "$(dirname "$0")"
 APP=build/RTKGainMenubar.app
 rm -rf build && mkdir -p $APP/Contents/MacOS
-VERSION=${VERSION:-1.0.0}
+VERSION=${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed "s/^v//")}
+VERSION=${VERSION:-0.0.0}
 if [[ -n "$UNIVERSAL" ]]; then
   for arch in arm64 x86_64; do
     swiftc -O -target $arch-apple-macos13.0 Sources/*.swift -o build/RTKGainMenubar-$arch

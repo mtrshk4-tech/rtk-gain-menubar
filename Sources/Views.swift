@@ -95,9 +95,17 @@ struct SettingsView: View {
                 }
                 Button("Re-check") { m.recheck() }
             }
+            Section("About") {
+                LabeledContent("Version", value: appVersion)
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 420, height: 320)
+        .frame(width: 420, height: 360)
         .onAppear { m.refreshLoginStatus() }
     }
 }
+
+let appVersion: String = {
+    let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+    return v
+}()
