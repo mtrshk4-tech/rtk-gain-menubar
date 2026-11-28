@@ -73,13 +73,26 @@ struct SettingsView: View {
     @ObservedObject var m: Model
     @ObservedObject var u: Updater
 
+    enum Tab: String, CaseIterable { case general = "General", rtk = "rtk", about = "About" }
+    @State private var tab: Tab = .general
+
     var body: some View {
-        TabView {
-            general.tabItem { Label("General", systemImage: "gearshape") }
-            rtkTab.tabItem { Label("rtk", systemImage: "terminal") }
-            about.tabItem { Label("About", systemImage: "info.circle") }
+        VStack(spacing: 0) {
+            Picker("", selection: $tab) {
+                ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
+            .padding(.top, 12)
+            Group {
+                switch tab {
+                case .general: general
+                case .rtk: rtkTab
+                case .about: about
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(width: 440, height: 300)
+        .frame(width: 440)
         .onAppear { m.refreshLoginStatus() }
     }
 
