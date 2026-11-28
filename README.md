@@ -18,7 +18,7 @@ A small macOS menu bar app that shows your [rtk](https://github.com/rtk-ai/rtk) 
 
 ## Install
 
-Download the latest `RTKGainMenubar.zip` from [Releases](../../releases), unzip it, and move **RTKGainMenubar.app** to `/Applications` (needed for *Start at login* to work reliably).
+Download the latest `RTKGainMenubar.dmg` from [Releases](../../releases), open it, and drag **RTKGainMenubar.app** to **Applications** (needed for *Start at login* to work reliably). A `.zip` is available too.
 
 The app is not notarized yet, so macOS will block the first launch. Either right-click the app → **Open**, or run:
 
@@ -34,7 +34,7 @@ Requires the Xcode command line tools (`xcode-select --install`).
 ./build.sh
 ```
 
-This compiles the app, ad-hoc signs it, and installs it to `~/Applications/RTKGainMenubar.app`.
+This compiles the app, ad-hoc signs it, and installs it to `~/Applications/RTKGainMenubar.app`. Run `./make-dmg.sh` afterwards to package it as a `.dmg`.
 
 ## Usage
 
