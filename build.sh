@@ -15,6 +15,7 @@ if [[ -n "$UNIVERSAL" ]]; then
 else
   swiftc -O Sources/*.swift -o $APP/Contents/MacOS/RTKGainMenubar
 fi
+mkdir -p $APP/Contents/Resources && cp assets/AppIcon.icns $APP/Contents/Resources/
 cat > $APP/Contents/Info.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -23,6 +24,7 @@ cat > $APP/Contents/Info.plist <<PLIST
 <key>CFBundleName</key><string>RTK Gain Menubar</string>
 <key>CFBundleDisplayName</key><string>RTK Gain Menubar</string>
 <key>CFBundleExecutable</key><string>RTKGainMenubar</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>CFBundleVersion</key><string>1</string>
