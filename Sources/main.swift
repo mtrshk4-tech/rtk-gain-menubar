@@ -1,0 +1,99 @@
+import SwiftUI
+import AppKit
+import Combine
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = Model()
+    var item: NSStatusItem!
+    let popover = NSPopover()
+    var settingsWindow: NSWindow?
+    var frames: [NSImage] = []
+    var frame = 0
+    var animTimer: Timer?
+    var lastSaved = -1
+    var delta = 0
+    var pinSub: AnyCancellable?
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        frames = ["figure.walk", "figure.run"].compactMap {
+            let img = NSImage(systemSymbolName: $0, accessibilityDescription: nil)
+            img?.isTemplate = true; return img
+        }
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = frames.first
+        item.button?.imagePosition = .imageLeft
+        item.button?.target = self
+        item.button?.action = #selector(clicked)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+
+        popover.behavior = .transient
+        popover.animates = false
+        // Pinned = stays open when focus moves elsewhere (screenshot tool, other apps). Click the icon to close.
+        pinSub = model.$pinned.sink { [weak self] on in self?.popover.behavior = on ? .applicationDefined : .transient }
+        let host = NSHostingController(
+            rootView: PopoverView(m: model, openSettings: { [weak self] in self?.openSettings() }))
+        host.sizingOptions = []              // don't let SwiftUI resize (and re-anchor) the popover after it's shown
+        popover.contentViewController = host
+        popover.contentSize = NSSize(width: 200, height: 170)
+
+        model.onUpdate = { [weak self] g in
+            guard let self else { return }
+            if self.lastSaved >= 0 { self.delta = max(0, g.saved - self.lastSaved) }
+            self.lastSaved = g.saved
+            self.item.button?.title = " " + fmt(g.saved)
+            self.scheduleAnimation()
+        }
+        scheduleAnimation()
+
+        // First launch without rtk: take the user straight to Settings.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            if self?.model.status == .missing { self?.item.button?.title = " !"; self?.openSettings() }
+        }
+    }
+
+    func scheduleAnimation() {
+        animTimer?.invalidate()
+        let period = delta == 0 ? 1.0 : max(0.08, 0.5 / (1 + log2(1 + Double(delta))))
+        animTimer = Timer.scheduledTimer(withTimeInterval: period, repeats: true) { [weak self] _ in
+            guard let self, !self.frames.isEmpty else { return }
+            self.frame = (self.frame + 1) % self.frames.count
+            self.item.button?.image = self.frames[self.frame]
+        }
+    }
+
+    @objc func clicked() {
+        guard let button = item.button else { return }
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            let menu = NSMenu()
+            menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
+            menu.addItem(.separator())
+            menu.addItem(NSMenuItem(title: "Quit RTK Gain", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+            item.menu = menu; button.performClick(nil); item.menu = nil
+        } else if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
+
+    @objc func openSettings() {
+        popover.performClose(nil)
+        if settingsWindow == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: model)))
+            w.title = "RTK Gain Settings"
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            settingsWindow = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()

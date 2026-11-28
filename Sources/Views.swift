@@ -1,0 +1,103 @@
+import SwiftUI
+import ServiceManagement
+
+struct Spark: View {
+    let values: [Int]
+    var body: some View {
+        GeometryReader { geo in
+            let lo = Double(values.min() ?? 0), hi = Double(values.max() ?? 1)
+            let span = max(hi - lo, 1)
+            Path { p in
+                for (idx, v) in values.enumerated() {
+                    let x = geo.size.width * CGFloat(idx) / CGFloat(max(values.count - 1, 1))
+                    let y = geo.size.height * (1 - CGFloat((Double(v) - lo) / span))
+                    idx == 0 ? p.move(to: CGPoint(x: x, y: y)) : p.addLine(to: CGPoint(x: x, y: y))
+                }
+            }.stroke(Color.green, lineWidth: 1.5)
+        }
+    }
+}
+
+struct PopoverView: View {
+    @ObservedObject var m: Model
+    var openSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("RTK GAIN").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Spacer()
+                Circle().fill(dot).frame(width: 6, height: 6)
+                Button { m.pinned.toggle() } label: { Image(systemName: m.pinned ? "pin.fill" : "pin") }
+                    .buttonStyle(.plain).focusable(false).help("Keep open (e.g. for screenshots)")
+                Button(action: openSettings) { Image(systemName: "gearshape") }.buttonStyle(.plain).focusable(false)
+            }
+            switch m.status {
+            case .missing:
+                Label("rtk not found", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                Text("Install rtk, then open Settings and press Re-check.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            case .checking:
+                ProgressView().controlSize(.small)
+            case .installed:
+                Text(fmt(m.gain.saved)).font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                Text("tokens saved · \(String(format: "%.1f", m.gain.pct))%")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                ProgressView(value: min(m.gain.pct / 100, 1)).tint(.green)
+                Spark(values: m.history).frame(height: 24)
+                HStack {
+                    Text("\(fmt(m.gain.commands)) cmds"); Spacer()
+                    Text("\(fmt(m.gain.input))→\(fmt(m.gain.output))")
+                }.font(.system(size: 10)).foregroundStyle(.secondary).monospacedDigit()
+            }
+        }
+        .padding(14).frame(width: 200)
+    }
+
+    var dot: Color {
+        switch m.status {
+        case .installed: return m.failing ? .red : .green
+        case .missing: return .orange
+        case .checking: return .gray
+        }
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var m: Model
+
+    var body: some View {
+        Form {
+            Section("General") {
+                Toggle("Start at login", isOn: Binding(get: { m.startsAtLogin }, set: { m.setStartAtLogin($0) }))
+                if m.loginStatus == .requiresApproval {
+                    HStack {
+                        Text("Needs approval in System Settings.").font(.caption).foregroundStyle(.orange)
+                        Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                }
+                if let e = m.loginError { Text(e).font(.caption).foregroundStyle(.red) }
+                Picker("Refresh every", selection: $m.interval) {
+                    Text("1 second").tag(1.0); Text("5 seconds").tag(5.0)
+                    Text("30 seconds").tag(30.0); Text("1 minute").tag(60.0)
+                }
+            }
+            Section("rtk") {
+                switch m.status {
+                case .checking: HStack { ProgressView().controlSize(.small); Text("Checking…") }
+                case .installed(let path, let version):
+                    Label(version, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text(path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                case .missing:
+                    Label("rtk is not installed", systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                    Text("Looked in Homebrew, ~/.cargo/bin, ~/.local/bin and your shell PATH.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Button("Re-check") { m.recheck() }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 420, height: 320)
+        .onAppear { m.refreshLoginStatus() }
+    }
+}
